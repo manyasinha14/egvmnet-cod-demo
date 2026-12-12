@@ -28,15 +28,32 @@ def weights_url():
         return os.environ.get("WEIGHTS_URL")
 
 
+def find_weights():
+    """The weights file may sit in weights/, next to app.py, or anywhere else in the repository."""
+    if os.path.exists(WEIGHTS):
+        return WEIGHTS
+    hits = []
+    for root, dirs, files in os.walk(HERE):
+        dirs[:] = [d for d in dirs if not d.startswith(".")]
+        hits += [os.path.join(root, f) for f in files if f.lower().endswith((".pth", ".pt"))]
+    hits.sort(key=lambda p: ("egvmnet" not in os.path.basename(p).lower(), -os.path.getsize(p)))
+    return hits[0] if hits else None
+
+
 @st.cache_resource(show_spinner="Loading EG-VMNet...")
 def get_model():
-    if not os.path.exists(WEIGHTS) and weights_url():
+    path = find_weights()
+    if path is None and weights_url():
         os.makedirs(os.path.dirname(WEIGHTS), exist_ok=True)
         urllib.request.urlretrieve(weights_url(), WEIGHTS)
-    if not os.path.exists(WEIGHTS):
+        path = WEIGHTS
+    if path is None:
         return None
+    if os.path.getsize(path) < 1_000_000:
+        raise RuntimeError(f"{os.path.relpath(path, HERE)} is only {os.path.getsize(path)} bytes; "
+                           "the upload was incomplete. Upload egvmnet_fp16.pth (about 23 MB) again.")
     torch.set_num_threads(max(1, min(4, os.cpu_count() or 1)))  # more threads is slower for this model
-    return load_model(WEIGHTS)
+    return load_model(path)
 
 
 def overlay(img, mask, color, alpha):
@@ -85,8 +102,9 @@ st.write("Upload a photo of an animal or object that blends into its background.
 
 model = get_model()
 if model is None:
-    st.error("Model weights not found. Put `egvmnet_fp16.pth` in the `weights` folder "
-             "(see README), or set a `WEIGHTS_URL` secret.")
+    found = sorted(f for f in os.listdir(HERE) if not f.startswith("."))
+    st.error("Model weights not found. Upload `egvmnet_fp16.pth` (about 23 MB) to the GitHub repository "
+             "(any folder), or set a `WEIGHTS_URL` secret.\n\nFiles the app can see: " + ", ".join(found))
     st.stop()
 
 files = st.file_uploader("Images (JPG, PNG, WebP)", type=["jpg", "jpeg", "png", "webp", "bmp"],
