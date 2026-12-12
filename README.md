@@ -4,7 +4,7 @@
 Department of Networking and Communications, School of Computing,
 SRM Institute of Science and Technology, Kattankulathur, Tamil Nadu, India
 
-**Live demo:** https://egvmnet-cod-demo-cg25munnqefjxevaw3du3t.streamlit.app
+**Live demo:** https://egvmnet-cod.streamlit.app
 
 ---
 
@@ -99,7 +99,7 @@ the EG-VMNet prediction and the predicted edge map.
 ## Web demo
 
 A Streamlit web app runs the trained model on any photo:
-https://egvmnet-cod-demo-cg25munnqefjxevaw3du3t.streamlit.app
+https://egvmnet-cod.streamlit.app
 
 You can upload images or take a photo with the camera. The app highlights the hidden object, shows the
 probability and edge maps, and lets you download the mask. It runs on a CPU with a pure-PyTorch implementation
